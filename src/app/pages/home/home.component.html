@@ -1,0 +1,292 @@
+<!-- Hero Section -->
+
+<section id="home-main-section">
+     <div class="hero">
+          <div class="overlay">
+               <div class="container">
+                    <h1 class="display-4 fw-bold">Buy & Sell</h1>
+                    <h3>Used Offset Printing & Postpress & Prepress Machinery</h3>
+                    <p class="lead">"Empowering Your Printing Business with Trusted Machines"</p>
+                    <div class="mt-4">
+                         <button class="btn btn-sell btn-lg me-3" (click)="showSellModal = true">
+                              Sell Machine
+                         </button>
+                         <a routerLink="/machines" class="btn btn-outline-light btn-lg">Buy Machine</a>
+                    </div>
+               </div>
+          </div>
+     </div>
+</section>
+
+
+
+<!-- Latest Machines -->
+<section class="container my-5">
+     <h2 class="text-center mb-4">Latest Machines</h2>
+
+     <!-- Loading Spinner -->
+     <div *ngIf="isLoading" class="text-center my-5">
+          <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
+     </div>
+
+     <div class="row g-4" *ngIf="!isLoading">
+          <div class="col-md-4" *ngFor="let machine of latestMachines">
+               <div class="card h-100 shadow-sm">
+                    <img *ngIf="machine.mainImagePath" [src]="getImageUrl(machine.mainImagePath)" class="card-img-top"
+                         alt="Machine Image" />
+                    <div *ngIf="!machine.mainImagePath"
+                         class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center"
+                         style="height: 200px;">
+                         No Image
+                    </div>
+
+                    <div class="card-body">
+                         <h5 class="card-title">{{ machine.name }}</h5>
+                         <!-- <p class="card-text fw-bold text-success">₹{{ machine.price }}</p> -->
+                    </div>
+
+                    <div class="card-footer d-flex justify-content-between">
+                         <button class="btn btn-sm view-btn" (click)="viewMachine(machine)">View</button>
+                         <div>
+                              <button *ngIf="!isLoggedIn" class="btn btn-sm buy-btn me-2"
+                                   (click)="openBuyModal(machine.machineId)">Buy</button>
+                         </div>
+                    </div>
+
+               </div>
+          </div>
+     </div>
+
+</section>
+
+
+<!-- Google Map -->
+<section class="map-section">
+     <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d111374.21890551591!2d77.04846104254696!3d28.593849652290245!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390ce3c16e028cd1%3A0x653beb1ee85ec67a!2sLotus%20Temple!5e0!3m2!1sen!2sin!4v1747558207362!5m2!1sen!2sin"
+          width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"></iframe>
+</section>
+
+
+
+
+
+<!-- Modals -->
+
+<!-- Sell Modal -->
+<div *ngIf="showSellModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog sell-modal-custom-size"> <!-- Use custom class -->
+               <form class="modal-content" [formGroup]="machineForm" (ngSubmit)="sellMachine($event)">
+                    <div class="modal-header">
+                         <h5 class="modal-title">Sell Your Machine</h5>
+                         <button type="button" class="btn-close" (click)="showSellModal = false"></button>
+                    </div>
+                    <div class="modal-body">
+                         <!-- Machine Details Section -->
+                         <h6 class="mb-3 text-primary">Machine Details</h6>
+                         <div class="mb-3">
+                              <label for="machineName" class="form-label">Machine Name</label>
+                              <input type="text" class="form-control" id="machineName" formControlName="MachineName" />
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('MachineName')?.touched && machineForm.get('MachineName')?.invalid">
+                                   Machine name is required.
+                              </div>
+                         </div>
+
+                         <div class="mb-3">
+                              <label for="description" class="form-label">Description</label>
+                              <textarea class="form-control" id="description" rows="3"
+                                   formControlName="Description"></textarea>
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('Description')?.touched && machineForm.get('Description')?.invalid">
+                                   Description must be at least 10 characters.
+                              </div>
+                         </div>
+
+                         <div class="mb-3">
+                              <label for="price" class="form-label">Price</label>
+                              <input type="text" class="form-control" id="price" formControlName="Price" />
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('Price')?.touched && machineForm.get('Price')?.invalid">
+                                   Price must be a number.
+                              </div>
+                         </div>
+
+                         <div class="mb-3">
+                              <label for="machineImages" class="form-label">Upload Machine Images (max 5)</label>
+                              <input type="file" class="form-control" id="machineImages" multiple
+                                   (change)="onMachineImagesSelected($event)" accept="image/*" />
+                              <div class="text-danger"
+                                   *ngIf="selectedMachineImages && selectedMachineImages.length > 5">
+                                   You can upload up to 5 images only.
+                              </div>
+                              <div class="mt-2" *ngIf="selectedMachineImagePreviews.length">
+                                   <div class="d-flex flex-wrap gap-2">
+                                        <img *ngFor="let preview of selectedMachineImagePreviews" [src]="preview"
+                                             alt="Preview" class="img-thumbnail"
+                                             style="width: 100px; height: 100px; object-fit: cover;" />
+                                   </div>
+                              </div>
+                         </div>
+
+                         <hr class="my-4">
+
+                         <!-- User Details Section -->
+                         <h6 class="mb-3 text-success">Your Details</h6>
+                         <div class="mb-3">
+                              <label for="sellerName" class="form-label">Your Name</label>
+                              <input type="text" class="form-control" id="sellerName" formControlName="SellerName" />
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('SellerName')?.touched && machineForm.get('SellerName')?.invalid">
+                                   Name is required.
+                              </div>
+                         </div>
+
+                         <div class="mb-3">
+                              <label for="phoneNumber" class="form-label">Phone Number</label>
+                              <input type="number" class="form-control" id="phoneNumber"
+                                   formControlName="PhoneNumber" />
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('PhoneNumber')?.touched && machineForm.get('PhoneNumber')?.invalid">
+                                   Valid phone number is required.
+                              </div>
+                         </div>
+
+                         <div class="mb-3">
+                              <label for="email" class="form-label">Email ID</label>
+                              <input type="email" class="form-control" id="email" formControlName="EmailId" />
+                              <div class="text-danger"
+                                   *ngIf="machineForm.get('EmailId')?.touched && machineForm.get('EmailId')?.invalid">
+                                   Valid email is required.
+                              </div>
+                         </div>
+
+                    </div>
+                    <div class="modal-footer">
+                         <button type="button" class="btn btn-secondary" (click)="showSellModal = false">Cancel</button>
+                         <button type="submit" class="btn submit-btn">Submit</button>
+                    </div>
+               </form>
+          </div>
+     </div>
+</div>
+
+
+
+<!-- View Machine Modal -->
+<div *ngIf="showViewModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog modal-lg">
+               <div class="modal-content">
+                    <div class="modal-header">
+                         <h5 class="modal-title">{{ selectedMachine?.name }}</h5>
+                         <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+                    </div>
+
+                    <div class="modal-body">
+                         <div class="row">
+                              <!-- Left Side: Machine Details -->
+                              <div class="col-md-6">
+                                   <p><strong>Model:</strong> {{ selectedMachine?.model }}</p>
+                                   <p><strong>Type:</strong> {{ selectedMachine?.type }}</p>
+                                   <p><strong>Category:</strong> {{ selectedMachine?.category }}</p>
+                                   <p><strong>Year:</strong> {{ selectedMachine?.yearOfManufacture }}</p>
+                                   <p><strong>Max Speed:</strong> {{ selectedMachine?.maxSpeed }}</p>
+                                   <p><strong>Power Supply:</strong> {{ selectedMachine?.powerSupply }}</p>
+                                   <p><strong>Control System:</strong> {{ selectedMachine?.controlSystem }}</p>
+                                   <p><strong>Printing Size:</strong> {{ selectedMachine?.printingSize }}</p>
+                                   <p><strong>Availability:</strong> {{ selectedMachine?.availability }}</p>
+                                   <p><strong>Working Condition:</strong> {{ selectedMachine?.workingCondition }}</p>
+                                   <p><strong>Service History:</strong> {{ selectedMachine?.serviceHistory }}</p>
+                                   <!-- <p><strong>Price:</strong> ₹{{ selectedMachine?.price }}</p> -->
+                                   <p><strong>Negotiable:</strong> {{ selectedMachine?.priceNegotiable ? 'Yes' : 'No'
+                                        }}</p>
+                                   <p><strong>Description:</strong></p>
+                                   <p>{{ selectedMachine?.description }}</p>
+                              </div>
+
+                              <!-- Right Side: Images -->
+                              <div class="col-md-6">
+                                   <div *ngIf="selectedMachine?.mainImagePath" class="mb-3">
+                                        <img [src]="getImageUrl(selectedMachine?.mainImagePath)" alt="Main Image"
+                                             class="img-fluid rounded border main-image-preview"
+                                             (click)="openImageModal(getAllImages(), 0)" />
+                                   </div>
+
+                                   <div *ngIf="selectedMachine?.machineImages?.length"
+                                        class="supporting-image-preview-list">
+                                        <div class="d-flex flex-wrap gap-2">
+                                             <img *ngFor="let img of selectedMachine.machineImages let i = index"
+                                                  [src]="getImageUrl(img.imagePath)" alt="Supporting Image"
+                                                  class="img-thumbnail supporting-image"
+                                                  (click)="openImageModal(getAllImages(), i + 1)" />
+                                        </div>
+                                   </div>
+                              </div>
+                         </div>
+                    </div>
+
+                    <div class="modal-footer">
+                         <button *ngIf="!isLoggedIn" class="btn buy-btn ms-2"
+                              (click)="openBuyModal(selectedMachine?.machineId)">Buy</button>
+                         <button class="btn btn-secondary" (click)="closeViewModal()">Close</button>
+                    </div>
+               </div>
+          </div>
+     </div>
+</div>
+
+
+<!-- Image Viewer Modal -->
+<div class="image-viewer-backdrop" *ngIf="isImageModalOpen" (click)="closeImageModal()">
+     <div class="image-viewer-container" (click)="$event.stopPropagation()">
+          <div class="image-viewer-box">
+               <button type="button" class="image-viewer-close" (click)="closeImageModal()">×</button>
+
+               <img [src]="modalImageList[selectedImageIndex]" alt="Preview Image" class="image-viewer-image" />
+
+               <div class="image-viewer-controls">
+                    <button class="btn btn-outline-secondary" (click)="prevImage()">← Prev</button>
+                    <button class="btn btn-outline-secondary" (click)="nextImage()">Next →</button>
+               </div>
+          </div>
+     </div>
+</div>
+
+
+<!-- Buy Modal -->
+<div *ngIf="showBuyModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog modal-custom-size">
+               <form class="modal-content" [formGroup]="buyForm!" (ngSubmit)="submitBuyForm()">
+                    <div class="modal-header">
+                         <h5 class="modal-title">Buy Machine</h5>
+                         <button type="button" class="btn-close" (click)="closeBuyModal()"></button>
+                    </div>
+                    <div class="modal-body">
+                         <div class="mb-3">
+                              <label for="BuyerName" class="form-label">Your Name</label>
+                              <input type="text" class="form-control" id="BuyerName" formControlName="BuyerName" />
+                         </div>
+                         <div class="mb-3">
+                              <label for="BuyerPhone" class="form-label">Phone Number</label>
+                              <input type="text" class="form-control" id="BuyerPhone" formControlName="BuyerPhone" />
+                         </div>
+                         <div class="mb-3">
+                              <label for="BuyerEmail" class="form-label">Email ID</label>
+                              <input type="email" class="form-control" id="BuyerEmail" formControlName="BuyerEmail" />
+                         </div>
+                    </div>
+                    <div class="modal-footer">
+                         <button type="button" class="btn btn-secondary" (click)="closeBuyModal()">Cancel</button>
+                         <button type="submit" class="btn submit-btn">Submit</button>
+                    </div>
+               </form>
+          </div>
+     </div>
+</div>

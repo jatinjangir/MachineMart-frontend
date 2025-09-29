@@ -1,0 +1,418 @@
+<div class="container my-4">
+
+     <!-- Top Controls -->
+     <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+               <!-- Category Filter Dropdown (commented out, keep for reference) -->
+               <!--
+               <label for="categoryFilter" class="form-label me-2">Category:</label>
+               <select id="categoryFilter" class="form-select mb-2"
+                    style="width:auto; display:inline-block;" [(ngModel)]="selectedCategory"
+                    (change)="filterMachines()">
+                    <option value="All">All</option>
+                    <option value="Offset machines">Offset machines</option>
+                    <option value="Prepress machines">Prepress machines</option>
+                    <option value="Postpress machines">Postpress machines</option>
+                    <option value="Spare parts">Spare parts</option>
+                    <option value="Other">Other</option>
+               </select>
+               -->
+
+               <!-- Category Filter as Checkboxes (single-select, can deselect) -->
+               <div class="mb-3">
+                    <label class="form-label me-2">Category:</label>
+                    <div class="d-flex flex-wrap gap-3">
+                         <div *ngFor="let cat of categoryOptions">
+                              <input type="checkbox" [id]="cat" [checked]="selectedCategory === cat"
+                                   (change)="onCategoryCheckboxChange(cat)" />
+                              <label [for]="cat">{{ cat }}</label>
+                         </div>
+                    </div>
+               </div>
+
+               <label for="sort" class="form-label me-2 ms-3">Sort by:</label>
+               <div class="row mb-3" style="display:inline-block; width:auto;">
+                    <div class="col-md-6" style="display:inline-block; width:auto;">
+                         <select [(ngModel)]="selectedSort" (change)="sortMachines(); updatePagination()"
+                              class="form-select"
+                              style="width:auto; display:inline-block;">
+                              <option value="name">Name</option>
+                              <option value="year">Year of Manufacture</option>
+                              <option value="availability">Availability</option>
+                              <option value="working_condition">Working Condition</option>
+                              <option value="lastModifiedDate">Last Modified Date</option>
+                         </select>
+                    </div>
+                    <div class="col-md-6" style="display:inline-block; width:auto;">
+                         <select [(ngModel)]="sortOrder" (change)="sortMachines(); updatePagination()"
+                              class="form-select"
+                              style="width:auto; display:inline-block;">
+                              <option value="asc">Ascending</option>
+                              <option value="desc">Descending</option>
+                         </select>
+                    </div>
+               </div>
+          </div>
+
+          <button *ngIf="isLoggedIn" (click)="showAddMachineModal = true" class="btn add-machine-btn">
+               Add Machine
+          </button>
+     </div>
+
+     <!-- Loading Spinner -->
+     <div *ngIf="isLoading" class="text-center my-5">
+          <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
+     </div>
+
+     <!-- Machines Grid -->
+     <div class="row g-4" *ngIf="!isLoading">
+          <div class="col-md-4" *ngFor="let machine of paginatedMachines">
+               <div class="card h-100 shadow-sm">
+                    <img *ngIf="machine.mainImagePath" [src]="getImageUrl(machine.mainImagePath)" class="card-img-top"
+                         alt="Machine Image" />
+                    <div *ngIf="!machine.mainImagePath"
+                         class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center"
+                         style="height: 200px;">
+                         No Image
+                    </div>
+
+                    <div class="card-body">
+                         <h5 class="card-title">{{ machine.name }}</h5>
+                         <!-- <p class="card-text fw-bold text-success">₹{{ machine.price }}</p> -->
+                    </div>
+
+                    <div class="card-footer d-flex justify-content-between">
+                         <button class="btn btn-sm view-btn" (click)="viewMachine(machine)">View</button>
+                         <div>
+                              <!-- Edit and Delete buttons: only for logged-in users -->
+                              <button *ngIf="isLoggedIn" class="btn edit-btn me-2"
+                                   (click)="editMachine(machine)">Edit</button>
+                              <button *ngIf="isLoggedIn" class="btn btn-danger"
+                                   (click)="deleteMachine(machine.machineId)">Delete</button>
+                              <!-- Buy button: only for NOT logged-in users -->
+                              <button *ngIf="!isLoggedIn" class="btn buy-btn me-2"
+                                   (click)="openBuyModal(machine.machineId)">Buy</button>
+                         </div>
+                    </div>
+
+               </div>
+          </div>
+     </div>
+
+     <!-- Pagination Controls -->
+     <div class="d-flex justify-content-center align-items-center mt-4" *ngIf="totalPages > 1 && !isLoading">
+          <button class="btn btn-outline-secondary mx-1" [disabled]="currentPage === 1"
+               (click)="prevPage()">Prev</button>
+          <span class="mx-2">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="btn btn-outline-secondary mx-1" [disabled]="currentPage === totalPages"
+               (click)="nextPage()">Next</button>
+     </div>
+
+</div>
+
+<!-- Reuse Your Modal (Add/Edit) Here -->
+
+
+
+
+
+<!-- Add new Machine Modal form -->
+<div *ngIf="showAddMachineModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog modal-lg">
+               <form class="modal-content" [formGroup]="machineForm" (ngSubmit)="saveMachine()">
+                    <div class="modal-header">
+                         <h5 *ngIf="editingMachineId" class="modal-title">Edit Machine</h5>
+                         <h5 *ngIf="!editingMachineId" class="modal-title">Add New Machine</h5>
+                         <button type="button" class="btn-close" (click)="closeAddMachineModal()"></button>
+                    </div>
+                    <div class="modal-body">
+                         <div class="row g-3">
+
+                              <div class="col-md-6">
+                                   <label for="name" class="form-label">Machine Name</label>
+                                   <input type="text" class="form-control" id="name" formControlName="name" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="number_of_colors" class="form-label">Number of Colors</label>
+                                   <input type="number" class="form-control" id="number_of_colors"
+                                        formControlName="number_of_colors" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="model" class="form-label">Model</label>
+                                   <input type="text" class="form-control" id="model" formControlName="model" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="type" class="form-label">Type</label>
+                                   <input type="text" class="form-control" id="type" formControlName="type" />
+                              </div>
+
+                              <!-- Category Dropdown -->
+                              <div class="col-md-6 mb-3">
+                                   <label for="category" class="form-label">Category</label>
+                                   <select class="form-select" id="category" formControlName="category">
+                                        <option value="">Select Category</option>
+                                        <option value="Offset machines">Offset machines</option>
+                                        <option value="Prepress machines">Prepress machines</option>
+                                        <option value="Postpress machines">Postpress machines</option>
+                                        <option value="Spare parts">Spare parts</option>
+                                        <option value="Other">Other</option>
+                                   </select>
+                                   <div class="text-danger" *ngIf="machineForm.get('category')?.touched && machineForm.get('category')?.invalid">
+                                        Category is required.
+                                   </div>
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="printing_size" class="form-label">Printing Size</label>
+                                   <input type="text" class="form-control" id="printing_size"
+                                        formControlName="printing_size" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="year_of_manufacture" class="form-label">Year of Manufacture</label>
+                                   <input type="number" class="form-control" id="year_of_manufacture"
+                                        formControlName="year_of_manufacture" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="max_speed" class="form-label">Max Speed</label>
+                                   <input type="number" class="form-control" id="max_speed"
+                                        formControlName="max_speed" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="power_supply" class="form-label">Power Supply</label>
+                                   <input type="number" class="form-control" id="power_supply"
+                                        formControlName="power_supply" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="control_system" class="form-label">Control System</label>
+                                   <input type="text" class="form-control" id="control_system"
+                                        formControlName="control_system" />
+                              </div>
+
+                              <div class="col-12">
+                                   <label for="description" class="form-label">Description</label>
+                                   <textarea class="form-control" id="description" rows="3"
+                                        formControlName="description"></textarea>
+                              </div>
+
+                              <!-- Availability Dropdown -->
+                              <div class="col-md-6 mb-3">
+                                   <label for="availability" class="form-label">Availability</label>
+                                   <select class="form-select" id="availability" formControlName="availability">
+                                        <option value="" selected>Select Availability</option>
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                   </select>
+                                   <div class="text-danger" *ngIf="machineForm.get('availability')?.touched && machineForm.get('availability')?.invalid">
+                                        Availability is required.
+                                   </div>
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="working_condition" class="form-label">Working Condition</label>
+                                   <input type="text" class="form-control" id="working_condition"
+                                        formControlName="working_condition" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="service_history" class="form-label">Service History</label>
+                                   <input type="text" class="form-control" id="service_history"
+                                        formControlName="service_history" />
+                              </div>
+
+                              <div class="col-md-6">
+                                   <label for="price" class="form-label">Price</label>
+                                   <input type="text" class="form-control" id="price" formControlName="price" />
+                              </div>
+
+                              <div class="col-12">
+                                   <div class="form-check mt-2">
+                                        <input type="checkbox" class="form-check-input" id="price_negotiable"
+                                             [checked]="machineForm.get('price_negotiable')?.value"
+                                             (change)="onPriceNegotiableChange($event)" />
+                                        <label class="form-check-label" for="price_negotiable">Price Negotiable</label>
+                                   </div>
+                              </div>
+
+                              <div *ngIf="mainImagePreview || supportingImagePreviews?.length" class="row mt-2">
+                                   <!-- Preview Main Image (Only if available) -->
+                                   <div *ngIf="mainImagePreview" class="col-md-6">
+                                        <label class="form-label">Main Image:</label>
+                                        <div>
+                                             <img [src]="mainImagePreview" alt="Main Image Preview"
+                                                  class="main-image-preview"
+                                                  (click)="openImageModal(getAllImages(), 0)" />
+                                        </div>
+                                   </div>
+
+                                   <!-- Preview Supporting Images (Only if available) -->
+                                   <div *ngIf="supportingImagePreviews?.length" class="col-md-6">
+                                        <label class="form-label">Supporting Images:</label>
+                                        <div class="supporting-image-preview-list">
+                                             <img *ngFor="let img of supportingImagePreviews; let i = index" [src]="img"
+                                                  (click)="openImageModal(getAllImages(), i + 1)"
+                                                  class="supporting-image" />
+                                        </div>
+                                   </div>
+                              </div>
+
+                              <!-- Left Column: Main Image -->
+                              <div class="col-md-6">
+                                   <!-- Upload Main Image -->
+                                   <div class="mb-3">
+                                        <label for="main-image" class="form-label">Upload Main Image</label>
+                                        <input type="file" (change)="onMainImageSelected($event)" accept="image/*"
+                                             class="form-control" id="main-image">
+                                   </div>
+                              </div>
+
+                              <!-- Right Column: Supporting Images -->
+                              <div class="col-md-6">
+                                   <!-- Upload Supporting Images -->
+                                   <div class="mb-3">
+                                        <label for="supporting-images" class="form-label">Upload Supporting Images
+                                             (Max 5)</label>
+                                        <input type="file" class="form-control" id="supporting-images"
+                                             (change)="onSupportingImagesSelected($event)" accept="image/*" multiple>
+                                   </div>
+                              </div>
+                         </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                         <button type="button" class="btn btn-secondary"
+                              (click)="closeAddMachineModal()">Cancel</button>
+                         <button type="submit" class="btn btn-success">Save</button>
+                    </div>
+               </form>
+          </div>
+     </div>
+</div>
+
+
+
+<!-- View Machine Modal -->
+<div *ngIf="showViewModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog modal-lg">
+               <div class="modal-content">
+                    <div class="modal-header">
+                         <h5 class="modal-title">{{ selectedMachine?.name }}</h5>
+                         <button type="button" class="btn-close" (click)="closeViewModal()"></button>
+                    </div>
+
+                    <div class="modal-body">
+                         <div class="row">
+                              <!-- Left Side: Machine Details -->
+                              <div class="col-md-6">
+                                   <p><strong>Model:</strong> {{ selectedMachine?.model }}</p>
+                                   <p><strong>Type:</strong> {{ selectedMachine?.type }}</p>
+                                   <p><strong>Category:</strong> {{ selectedMachine?.category }}</p>
+                                   <p><strong>Year:</strong> {{ selectedMachine?.yearOfManufacture }}</p>
+                                   <p><strong>Max Speed:</strong> {{ selectedMachine?.maxSpeed }}</p>
+                                   <p><strong>Power Supply:</strong> {{ selectedMachine?.powerSupply }}</p>
+                                   <p><strong>Control System:</strong> {{ selectedMachine?.controlSystem }}</p>
+                                   <p><strong>Printing Size:</strong> {{ selectedMachine?.printingSize }}</p>
+                                   <p><strong>Availability:</strong> {{ selectedMachine?.availability }}</p>
+                                   <p><strong>Working Condition:</strong> {{ selectedMachine?.workingCondition }}</p>
+                                   <p><strong>Service History:</strong> {{ selectedMachine?.serviceHistory }}</p>
+                                   <!-- <p><strong>Price:</strong> ₹{{ selectedMachine?.price }}</p> -->
+                                   <p><strong>Negotiable:</strong> {{ selectedMachine?.priceNegotiable ? 'Yes' : 'No'
+                                        }}</p>
+                                   <p><strong>Description:</strong></p>
+                                   <p>{{ selectedMachine?.description }}</p>
+                              </div>
+
+                              <!-- Right Side: Images -->
+                              <div class="col-md-6">
+                                   <div *ngIf="selectedMachine?.mainImagePath" class="mb-3">
+                                        <img [src]="getImageUrl(selectedMachine?.mainImagePath)" alt="Main Image"
+                                             class="img-fluid rounded border main-image-preview"
+                                             (click)="openImageModal(getAllImages(), 0)" />
+                                   </div>
+
+                                   <div *ngIf="selectedMachine?.machineImages?.length"
+                                        class="supporting-image-preview-list">
+                                        <div class="d-flex flex-wrap gap-2">
+                                             <img *ngFor="let img of selectedMachine.machineImages let i = index"
+                                                  [src]="getImageUrl(img.imagePath)" alt="Supporting Image"
+                                                  class="img-thumbnail supporting-image"
+                                                  (click)="openImageModal(getAllImages(), i + 1)" />
+                                        </div>
+                                   </div>
+                              </div>
+                         </div>
+                    </div>
+
+                    <div class="modal-footer">
+                         <button *ngIf="!isLoggedIn" class="btn buy-btn ms-2"
+                              (click)="openBuyModal(selectedMachine?.machineId)">Buy</button>
+                         <button class="btn btn-secondary" (click)="closeViewModal()">Close</button>
+                    </div>
+               </div>
+          </div>
+     </div>
+</div>
+
+
+
+<!-- Image Viewer Modal -->
+<div class="image-viewer-backdrop" *ngIf="isImageModalOpen" (click)="closeImageModal()">
+     <div class="image-viewer-container" (click)="$event.stopPropagation()">
+          <div class="image-viewer-box">
+               <button type="button" class="image-viewer-close" (click)="closeImageModal()">×</button>
+
+               <img [src]="modalImageList[selectedImageIndex]" alt="Preview Image" class="image-viewer-image" />
+
+               <div class="image-viewer-controls">
+                    <button class="btn btn-outline-secondary" (click)="prevImage()">← Prev</button>
+                    <button class="btn btn-outline-secondary" (click)="nextImage()">Next →</button>
+               </div>
+          </div>
+     </div>
+</div>
+
+
+
+<!-- Buy Modal -->
+<div *ngIf="showBuyModal" class="modal-backdrop-container">
+     <div class="modal-backdrop"></div>
+     <div class="modal fade show d-block modal-wrapper">
+          <div class="modal-dialog modal-custom-size">
+               <form class="modal-content" [formGroup]="buyForm" (ngSubmit)="submitBuyForm()">
+                    <div class="modal-header">
+                         <h5 class="modal-title">Buy Machine</h5>
+                         <button type="button" class="btn-close" (click)="closeBuyModal()"></button>
+                    </div>
+                    <div class="modal-body">
+                         <div class="mb-3">
+                              <label for="BuyerName" class="form-label">Your Name</label>
+                              <input type="text" class="form-control" id="BuyerName" formControlName="BuyerName" />
+                         </div>
+                         <div class="mb-3">
+                              <label for="BuyerPhone" class="form-label">Phone Number</label>
+                              <input type="text" class="form-control" id="BuyerPhone" formControlName="BuyerPhone" />
+                         </div>
+                         <div class="mb-3">
+                              <label for="BuyerEmail" class="form-label">Email ID</label>
+                              <input type="email" class="form-control" id="BuyerEmail" formControlName="BuyerEmail" />
+                         </div>
+                    </div>
+                    <div class="modal-footer">
+                         <button type="button" class="btn btn-secondary" (click)="closeBuyModal()">Cancel</button>
+                         <button type="submit" class="btn submit-btn">Submit</button>
+                    </div>
+               </form>
+          </div>
+     </div>
+</div>
